@@ -44,6 +44,10 @@ jobs:
           if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = $env:GITHUB_REF_NAME -replace '^v', '' }
           ./package.ps1 -Version $version
 
+      - name: Check release failure handling without publishing
+        shell: pwsh
+        run: ./test-release.ps1
+
   publish:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)

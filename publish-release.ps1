@@ -34,9 +34,11 @@ if ($existing.Count -eq 0) {
 }
 & gh release upload $tag @assetPaths --clobber
 if ($LASTEXITCODE -ne 0) { throw 'Uppladdningen misslyckades. Releasen lämnas som utkast.' }
-$releaseJson = & gh api "repos/{owner}/{repo}/releases/tags/$tag"
+$releaseJson = & gh api --paginate --slurp 'repos/{owner}/{repo}/releases?per_page=100'
 if ($LASTEXITCODE -ne 0) { throw 'Kunde inte verifiera uppladdningen.' }
-$release = $releaseJson | ConvertFrom-Json
+$uploaded = @($releaseJson | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.tag_name -eq $tag -and $_.draft })
+if ($uploaded.Count -ne 1) { throw 'Kunde inte hitta det uppladdade releaseutkastet.' }
+$release = $uploaded[0]
 foreach ($assetPath in $assetPaths) {
     $name = Split-Path $assetPath -Leaf
     $asset = @($release.assets | Where-Object { $_.name -eq $name -and $_.state -eq 'uploaded' })
