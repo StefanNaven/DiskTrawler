@@ -89,10 +89,10 @@ namespace DiskTrawler {
                 } catch (Exception ex) { if (!Expected(ex)) throw; Skip(result, current.Path, ex.Message); }
                 progress(visited, current.Path);
             }
-            lock (result.SyncRoot) for (int i = order.Count - 1; i >= 0; i--) {
+            for (int i = order.Count - 1; i >= 0; i--) { lock(result.SyncRoot){
                 var e = order[i];
                 e.Children.Sort((a,b) => b.Size.CompareTo(a.Size));
-            }
+            }}
             result.Cancelled = token.IsCancellationRequested;
             result.Largest = result.Largest.OrderByDescending(x => x.Size).Take(1000).ToList();
             result.Duration = watch.Elapsed;
@@ -204,7 +204,7 @@ namespace DiskTrawler {
             var treeHeader=new Panel{Dock=DockStyle.Fill};treeHeader.Controls.Add(new Label{Text="Mappar",Font=new Font(Font,FontStyle.Bold),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft});treeHeader.Controls.Add(new Label{Text="Störst först",Tag="muted",Dock=DockStyle.Right,Width=110,TextAlign=ContentAlignment.MiddleRight});leftLayout.Controls.Add(treeHeader,0,0);
             tree.Dock=DockStyle.Fill;tree.AccessibleName="Mappar, sorterade efter storlek";
             tree.BeforeExpand+=(s,e)=>Populate(e.Node);tree.AfterSelect+=(s,e)=>{if(!navigating&&e.Node.Tag is Entry)SelectEntry((Entry)e.Node.Tag);};
-            tree.TreeViewNodeSorter = new SizeComparer();
+            // Keep automatic insertion sorting off: wide folders otherwise sort on every Add.
             var treeHost=new Panel{Dock=DockStyle.Fill};treeHost.Controls.Add(tree);emptyHint.Text="Här visas mapparna efter storlek\nnär du startar en skanning.";emptyHint.Dock=DockStyle.Fill;emptyHint.TextAlign=ContentAlignment.MiddleCenter;emptyHint.Tag="muted";treeHost.Controls.Add(emptyHint);emptyHint.BringToFront();leftLayout.Controls.Add(treeHost,0,1);left.Controls.Add(leftLayout);split.Panel1.Controls.Add(left);
             var rightSurface=new SurfacePanel{Dock=DockStyle.Fill,Padding=new Padding(10),Margin=Padding.Empty};
             var right=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=5,ColumnCount=1,Margin=Padding.Empty};right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));right.RowStyles.Add(new RowStyle(SizeType.Absolute,43));right.RowStyles.Add(new RowStyle(SizeType.Absolute,42));right.RowStyles.Add(new RowStyle(SizeType.Percent,55));right.RowStyles.Add(new RowStyle(SizeType.Percent,45));right.RowStyles.Add(new RowStyle(SizeType.Absolute,34));
@@ -256,16 +256,19 @@ namespace DiskTrawler {
         void Populate(TreeNode n){if(result==null)return;lock(result.SyncRoot){
             if(n.Nodes.Count==1&&n.Nodes[0].Tag==null)n.Nodes.Clear();
             var known=new HashSet<Entry>(n.Nodes.Cast<TreeNode>().Select(x=>x.Tag as Entry));
-            foreach(var child in ((Entry)n.Tag).Children.Where(x=>x.Folder).OrderByDescending(x=>x.Size))if(!known.Contains(child))n.Nodes.Add(MakeNode(child));
+            var added=((Entry)n.Tag).Children.Where(x=>x.Folder&&!known.Contains(x)).OrderByDescending(x=>x.Size).Select(MakeNode).ToArray();
+            if(added.Length>0)n.Nodes.AddRange(added);
         }}
-        void UpdateNode(TreeNode node){var entry=(Entry)node.Tag;node.Text=entry.Name+"  ·  "+Theme.Bytes(entry.Size);
+        void UpdateNode(TreeNode node){var entry=(Entry)node.Tag;string text=entry.Name+"  ·  "+Theme.Bytes(entry.Size);if(node.Text!=text)node.Text=text;
             if(node.IsExpanded||node.Parent==null){Populate(node);foreach(TreeNode child in node.Nodes)if(child.Tag is Entry)UpdateNode(child);}
             else if(node.Nodes.Count==0&&entry.Children.Any(x=>x.Folder))node.Nodes.Add("…");
         }
         internal void UpdateLiveView(ScanResult live){lock(live.SyncRoot){
             bool fresh=result!=live;var top=fresh?null:tree.TopNode;result=live;emptyHint.Visible=false;chart.SyncRoot=live.SyncRoot;bool wasNavigating=navigating;navigating=true;tree.BeginUpdate();
             try{if(fresh){selected=live.Root;tree.Nodes.Clear();tree.Nodes.Add(MakeNode(live.Root));Populate(tree.Nodes[0]);tree.Nodes[0].Expand();tree.SelectedNode=tree.Nodes[0];}
-                var selection=tree.SelectedNode;UpdateNode(tree.Nodes[0]);tree.Sort();if(selection!=null)tree.SelectedNode=selection;
+                var selection=tree.SelectedNode;UpdateNode(tree.Nodes[0]);
+                SortChildren(tree.Nodes[0]);
+                if(selection!=null)tree.SelectedNode=selection;
             }finally{tree.EndUpdate();navigating=wasNavigating;tree.Invalidate();}
             if(top!=null&&top.TreeView==tree)tree.TopNode=top;
             UpdateSummary();RefreshView();
@@ -273,6 +276,19 @@ namespace DiskTrawler {
         class SizeComparer : System.Collections.IComparer {
             public int Compare(object a,object b){var x=((TreeNode)a).Tag as Entry;var y=((TreeNode)b).Tag as Entry;if(x==null||y==null)return 0;int size=y.Size.CompareTo(x.Size);return size!=0?size:string.Compare(x.Name,y.Name,StringComparison.CurrentCultureIgnoreCase);}
         }
+        static void SortChildren(TreeNode parent){
+            foreach(TreeNode child in parent.Nodes)if(child.Tag is Entry&&child.Nodes.Count>1)SortChildren(child);
+            var old=parent.Nodes.Cast<TreeNode>().ToArray();
+            var sorted=old.OrderByDescending(n=>n.Tag is Entry?((Entry)n.Tag).Size:-1).ThenBy(n=>n.Tag is Entry?((Entry)n.Tag).Name:n.Text,StringComparer.CurrentCultureIgnoreCase).ToArray();
+            if(old.SequenceEqual(sorted))return;
+            // Move only displaced nodes. Clearing a wide branch recreates thousands of
+            // native handles on every tick even when just one scanned folder grew.
+            for(int i=0;i<sorted.Length;i++)if(parent.Nodes[i]!=sorted[i]){
+                var node=sorted[i];var expanded=new List<TreeNode>();RememberExpanded(node,expanded);
+                node.Remove();parent.Nodes.Insert(i,node);foreach(var branch in expanded)branch.Expand();
+            }
+        }
+        static void RememberExpanded(TreeNode node,List<TreeNode> expanded){if(!node.IsExpanded)return;expanded.Add(node);foreach(TreeNode child in node.Nodes)RememberExpanded(child,expanded);}
         internal void SelectEntry(Entry entry){selected=entry;location.Text=entry.Path;up.Enabled=entry.Parent!=null;open.Enabled=true;
             lock(result.SyncRoot){UpdateSummary();SyncTree(entry);RefreshView();}}
         void UpdateSummary(){if(selected==null)return;location.Text=selected.Path;up.Enabled=selected.Parent!=null;open.Enabled=true;
@@ -289,7 +305,8 @@ namespace DiskTrawler {
         }
         void RefreshView(){if(selected==null)return;lock(result.SyncRoot){var entries=ViewEntries();chart.Bars=tabs.SelectedIndex!=0;chart.Items=entries;chart.Invalidate();
             var chosen=list.SelectedItems.Count>0?list.SelectedItems[0].Tag as Entry:null;var top=list.TopItem==null?null:list.TopItem.Tag as Entry;
-            list.BeginUpdate();list.Items.Clear();foreach(var e in entries){var row=new ListViewItem(e.Name){Tag=e};row.SubItems.Add(Theme.Bytes(e.Size));row.SubItems.Add(selected.Size==0?"—":((double)e.Size/selected.Size).ToString("P1"));row.SubItems.Add(e.Files.ToString("N0"));row.SubItems.Add(e.Modified==default(DateTime)?"—":e.Modified.ToString("yyyy-MM-dd HH:mm"));row.SubItems.Add(e.Path);list.Items.Add(row);if(e==chosen)row.Selected=true;}list.EndUpdate();
+            var rows=new List<ListViewItem>(entries.Count);foreach(var e in entries){var row=new ListViewItem(e.Name){Tag=e};row.SubItems.Add(Theme.Bytes(e.Size));row.SubItems.Add(selected.Size==0?"—":((double)e.Size/selected.Size).ToString("P1"));row.SubItems.Add(e.Files.ToString("N0"));row.SubItems.Add(e.Modified==default(DateTime)?"—":e.Modified.ToString("yyyy-MM-dd HH:mm"));row.SubItems.Add(e.Path);rows.Add(row);}
+            list.BeginUpdate();try{list.Items.Clear();list.Items.AddRange(rows.ToArray());foreach(var row in rows)if(row.Tag==chosen)row.Selected=true;}finally{list.EndUpdate();}
             // Keep the live ranking visible at the top; preserve position when browsing finished results.
             if(!busy&&scanningResult==null&&top!=null&&list.IsHandleCreated){var row=list.Items.Cast<ListViewItem>().FirstOrDefault(x=>x.Tag==top);if(row!=null&&row.Index>=0)list.TopItem=row;}
         }}
@@ -315,6 +332,7 @@ namespace DiskTrawler {
             TestDrawingGeometry();
             string dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DiskTrawler-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
             TestTreeNavigation(System.IO.Path.Combine(dir,"navigation-theme.txt"),renderUi);
+            TestWideFolder(System.IO.Path.Combine(dir,"wide-theme.txt"));
             try{Directory.CreateDirectory(System.IO.Path.Combine(dir,"child"));Directory.CreateDirectory(System.IO.Path.Combine(dir,"empty"));File.WriteAllBytes(System.IO.Path.Combine(dir,"a.bin"),new byte[120]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","b.bin"),new byte[300]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","c.txt"),new byte[80]);
                 var r=Scanner.Run(dir,CancellationToken.None,(n,p)=>{});Assert(r.Root.Size==500,"Storlek");Assert(r.Root.Files==3,"Filer");Assert(r.Root.Folders==2,"Mappar");Assert(r.Types[".bin"][0]==420,"Filtyper");Assert(r.Largest[0].Size==300,"Största fil");Assert(r.Root.Children[0].Size==380,"Sortering");Assert(r.Root.Children[0].Parent==r.Root,"Förälder");
                 string csv=System.IO.Path.Combine(dir,"report.csv");MainWindow.WriteCsv(r,csv);Assert(File.ReadAllLines(csv).Length==7,"CSV-rader");File.Delete(csv);
@@ -385,6 +403,21 @@ namespace DiskTrawler {
                     if(renderUi)form.Close();
                 }
             }finally{Directory.Delete(dir,true);}
+        }
+        static void TestWideFolder(string settings){
+            Console.WriteLine("Starting 8000-folder responsiveness regression");
+            var sample=new ScanResult{Root=new Entry{Name="Wide",Path="C:\\Wide",Folder=true}};
+            for(int i=0;i<8000;i++)sample.Root.Children.Add(new Entry{Name="Folder "+i,Path="C:\\Wide\\"+i,Folder=true,Parent=sample.Root,Size=i});
+            sample.Root.Size=sample.Root.Children.Sum(x=>x.Size);
+            using(var form=new MainWindow(settings)){
+                var tree=FindControl<TreeView>(form);var handle=tree.Handle;
+                var watch=Stopwatch.StartNew();form.UpdateLiveView(sample);
+                Assert(tree.Nodes[0].Nodes.Count==8000,"Bred mapp visar alla mappar");
+                sample.Root.Children[0].Size=100000;sample.Root.Size+=100000;form.UpdateLiveView(sample);
+                Assert(tree.Nodes[0].Nodes[0].Tag==sample.Root.Children[0],"Bred mapp sorteras korrekt efter liveuppdatering");
+                Console.WriteLine("8000 folders, initial load and reorder: "+watch.ElapsedMilliseconds+" ms");
+                Assert(watch.ElapsedMilliseconds<10000,"Bred mapp får inte blockera i tio sekunder");
+            }
         }
         static void TestTreeNavigation(string settings,bool renderUi){
             var sample=new ScanResult{Root=new Entry{Name="Disk",Path="C:\\",Folder=true}};

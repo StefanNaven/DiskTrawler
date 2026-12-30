@@ -28,17 +28,22 @@ Programfilen är inte digitalt signerad.
 
 Källkod: https://github.com/$env:GH_REPO/tree/$tag
 "@ | Set-Content -LiteralPath $notesPath -Encoding utf8
+Add-Content -LiteralPath $notesPath -Value ("`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RELEASE-NOTES.md') -Raw)) -Encoding utf8
 if ($existing.Count -eq 0) {
     & gh release create $tag --target $env:GITHUB_SHA --title "DiskTrawler $Version" --notes-file $notesPath --draft
     if ($LASTEXITCODE -ne 0) { throw 'Kunde inte skapa releaseutkast.' }
+} else {
+    & gh release edit $tag --target $env:GITHUB_SHA --notes-file $notesPath
+    if ($LASTEXITCODE -ne 0) { throw 'Kunde inte uppdatera releaseutkastets källkod.' }
 }
 & gh release upload $tag @assetPaths --clobber
 if ($LASTEXITCODE -ne 0) { throw 'Uppladdningen misslyckades. Releasen lämnas som utkast.' }
-$releaseJson = & gh api --paginate --slurp 'repos/{owner}/{repo}/releases?per_page=100'
+$releaseId = & gh release view $tag --json databaseId --jq '.databaseId'
+if ($LASTEXITCODE -ne 0 -or $releaseId -notmatch '^\d+$') { throw 'Kunde inte identifiera releaseutkastet.' }
+$releaseJson = & gh api "repos/{owner}/{repo}/releases/$releaseId"
 if ($LASTEXITCODE -ne 0) { throw 'Kunde inte verifiera uppladdningen.' }
-$uploaded = @($releaseJson | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.tag_name -eq $tag -and $_.draft })
-if ($uploaded.Count -ne 1) { throw 'Kunde inte hitta det uppladdade releaseutkastet.' }
-$release = $uploaded[0]
+$release = $releaseJson | ConvertFrom-Json
+if (!$release.draft -or $release.tag_name -ne $tag) { throw 'Fel releaseutkast.' }
 foreach ($assetPath in $assetPaths) {
     $name = Split-Path $assetPath -Leaf
     $asset = @($release.assets | Where-Object { $_.name -eq $name -and $_.state -eq 'uploaded' })

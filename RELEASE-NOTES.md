@@ -1,5 +1,7 @@
 # DiskTrawler 0.1.3
 
+Förbättrar responsen under skanning av breda mappar, till exempel WinSxS: automatisk sortering vid varje nodinläggning är avstängd, endast ändrade nodtexter uppdateras och omordning flyttar enbart berörda noder. Detaljtabellen uppdateras i en omgång och skanningens avslutande sortering låser en mapp i taget.
+
 Rättar mapprader som målas över vid navigering och rullning. Osynliga noder ritas inte och varje nods ritning begränsas till sin egen rad. Liveuppdateringar bevarar rullpositionen inom trädets rullgränser och navigering skyddas mot återinträde.
 
 Båtikonen från gränssnittet finns nu också inbyggd i programfilen, fönstrets titelrad och aktivitetsfältet, med storlekar från 16 till 256 pixlar.
