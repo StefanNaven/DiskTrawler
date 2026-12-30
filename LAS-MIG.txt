@@ -1,5 +1,5 @@
 DiskTrawler 0.1.0 – Rossolution
-Första förhandsversionen för Windows x64.
+För Windows x64.
 https://www.rossolution.se/downloads/disktrawler/
 
 Kräver 64-bitars Windows 10/11 och .NET Framework 4.8.

@@ -15,9 +15,6 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("DiskTrawler")]
 [assembly: System.Reflection.AssemblyCompany("Rossolution")]
 [assembly: System.Reflection.AssemblyDescription("Discover what's taking up space.")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.0")]
 
 namespace DiskTrawler {
     public class Entry {

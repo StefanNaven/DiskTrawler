@@ -54,6 +54,18 @@ Om programfilen redan används kan en separat version byggas med `./build.ps1 -O
 
 Skapa en kontrollerad nedladdningsversion med `./package.ps1`. Skriptet bygger appen, kör testerna och skapar ZIP och SHA-256-kontrollsummor under `release/`. Bara DiskTrawler och dess läsanvisningar ingår i ZIP-filen.
 
+## Publicera nya versioner
+
+Öppna **Actions → Build and release → Run workflow** på GitHub. Välj den branch som ska publiceras (normalt `main`), ange exempelvis `0.1.1`, kryssa i **publish** och låt **prerelease** vara ikryssad för en förhandsversion. Kör arbetsflödet. Inga filer behöver laddas upp manuellt.
+
+GitHub bygger och testar appen, stämplar EXE och läsanvisning med versionsnumret, skapar en ZIP och kontrollsummor samt publicerar releasen först när alla tre filer har laddats upp och verifierats. Befintliga publicerade releaser skrivs inte över. Ett avbrutet utkast kan återupptas genom att köra samma version från samma commit igen.
+
+Alternativt kan en tagg som `v0.1.1` pushas. Taggar med huvudversion 0 publiceras som förhandsversioner; huvudversion 1 och högre publiceras som vanliga releaser. Versioner använder formatet `major.minor.patch`. Värdena måste vara mellan 0 och 65534 för Windows versionsmetadata.
+
+Vanliga pushar till `main`, pull requests och manuella körningar utan **publish** bygger och testar utan att skapa en release. För lokala byggen används `VERSION`, eller exempelvis `./package.ps1 -Version 0.1.1`. Versionsfilen kan uppdateras när en ny utvecklingsversion börjar.
+
+Rossolutions nedladdningssida hittar automatiskt den högsta publicerade versionen med ZIP, EXE och kontrollsummor, inklusive förhandsversioner. Den använder GitHubs publika API och behöver varken ny webbpublicering eller någon token. Vid tillfälliga API-fel finns en tydligt markerad reservlänk till den tidigare verifierade versionen och en länk till alla releaser.
+
 Byggskriptet använder Windows inbyggda .NET Framework-kompilator. Testerna skapar en isolerad temporär mapp och kontrollerar summering, filtyper, sortering, CSV, avbrott, löpande visning, omordning i träd/lista/graf och bevarad navigering. De skannar inte dina volymer.
 
 Testerna kontrollerar också temaväxling, sparat temaval, bevarad navigering/filter/vy och kontrast för text mot bakgrund, knappar och diagram (minst 4,5:1 för de definierade färgparen). Det är färgkontroller, inte en fullständig tillgänglighetsgranskning. Tematesterna använder en separat temporär inställningsfil och ändrar inte ditt personliga temaval.
