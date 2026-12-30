@@ -1,0 +1,13 @@
+DiskTrawler 0.1.0 – Rossolution
+Första förhandsversionen för Windows x64.
+https://www.rossolution.se/downloads/disktrawler/
+
+Kräver 64-bitars Windows 10/11 och .NET Framework 4.8.
+Packa upp ZIP-filen och öppna DiskTrawler.exe. Ingen installation behövs.
+Programfilen är inte digitalt signerad.
+
+Välj volym eller mapp och klicka på Skanna.
+Växla mellan Ljust och Mörkt uppe till höger; temavalet sparas.
+Appen visar logiska filstorlekar och ändrar inga skannade filer.
+Skyddade sökvägar och länkar hoppas över och loggas.
+Synpunkter: info@rossolution.se

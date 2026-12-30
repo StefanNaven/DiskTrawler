@@ -1,0 +1,7 @@
+dist/
+test-output/
+test-failure.txt
+release/
+publishing/
+NetTrawler/
+design/
