@@ -10,5 +10,5 @@ if ($Gui) {
     & "$PSScriptRoot\test-output\DiskTrawler.Tests.exe" --self-test
 }
 if ($LASTEXITCODE -ne 0) { throw 'Testerna misslyckades. Se test-failure.txt.' }
-Write-Host 'OK: skanning, CSV, avbrott, liveuppdatering, navigering, temaväxling, sparat temaval, textkontrast och minsta fönsterstorlek.'
+Write-Host 'OK: ritning av små storleksstaplar, skanning, CSV, avbrott, liveuppdatering, navigering, temaväxling, sparat temaval, textkontrast och minsta fönsterstorlek.'
 if ($Gui) { Write-Host 'Rendering sparad i test-output\gui-light.png och gui-dark.png.' }

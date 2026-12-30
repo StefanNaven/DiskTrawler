@@ -8,7 +8,7 @@ Ett svenskt Windows-program för att se vilka mappar och filer som tar utrymme. 
 
 ## Starta
 
-Version **0.1.0** är en första förhandsversion för Windows x64. Packa upp den nedladdade ZIP-filen och öppna `DiskTrawler.exe`. Ingen installation behövs. Programfilen är inte digitalt signerad.
+Version **0.1.1** är en förhandsversion för Windows x64. Den rättar en ritkrasch när mycket små mappar visas på stora diskar. Packa upp den nedladdade ZIP-filen och öppna `DiskTrawler.exe`. Ingen installation behövs. Programfilen är inte digitalt signerad.
 
 Öppna `dist\DiskTrawler.exe`. Välj en volym i listan eller välj en mapp, och tryck **Skanna**. Du kan också skriva en lokal sökväg eller UNC-sökväg direkt i fältet.
 

@@ -307,6 +307,7 @@ namespace DiskTrawler {
             Application.Run(new MainWindow());
         }
         static void SelfTest(bool renderUi){
+            TestDrawingGeometry();
             string dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DiskTrawler-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
             try{Directory.CreateDirectory(System.IO.Path.Combine(dir,"child"));Directory.CreateDirectory(System.IO.Path.Combine(dir,"empty"));File.WriteAllBytes(System.IO.Path.Combine(dir,"a.bin"),new byte[120]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","b.bin"),new byte[300]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","c.txt"),new byte[80]);
                 var r=Scanner.Run(dir,CancellationToken.None,(n,p)=>{});Assert(r.Root.Size==500,"Storlek");Assert(r.Root.Files==3,"Filer");Assert(r.Root.Folders==2,"Mappar");Assert(r.Types[".bin"][0]==420,"Filtyper");Assert(r.Largest[0].Size==300,"Största fil");Assert(r.Root.Children[0].Size==380,"Sortering");Assert(r.Root.Children[0].Parent==r.Root,"Förälder");
@@ -367,6 +368,33 @@ namespace DiskTrawler {
                     if(renderUi)form.Close();
                 }
             }finally{Directory.Delete(dir,true);}
+        }
+        static void TestDrawingGeometry(){
+            using(var image=new Bitmap(400,120))using(var g=Graphics.FromImage(image)){
+                // A tiny folder on a large disk produces a positive, subpixel bar.
+                using(var tree=new FolderTree{Width=320,Height=100}){
+                    var root=new Entry{Name="Disk",Folder=true,Size=1000000000000L};
+                    var tiny=new Entry{Name="Tiny",Folder=true,Size=1,Parent=root};
+                    var node=tree.Nodes.Add(tiny.Name);node.Tag=tiny;
+                    var draw=typeof(FolderTree).GetMethod("OnDrawNode",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                    foreach(bool dark in new[]{false,true}){
+                        Theme.Set(dark);
+                        foreach(long size in new[]{0L,1L,1000L,1000000000L,1000000000000L}){
+                            tiny.Size=size;
+                            draw.Invoke(tree,new object[]{new DrawTreeNodeEventArgs(g,node,new Rectangle(0,0,320,50),TreeNodeStates.Default)});
+                        }
+                    }
+                }
+                foreach(var bounds in new[]{new RectangleF(78,34,1e-8f,5),new RectangleF(0,0,0,5),new RectangleF(0,0,-1,5),new RectangleF(0,0,float.NaN,5),new RectangleF(float.PositiveInfinity,0,20,5)}){
+                    using(var path=Drawing.Round(bounds,2))Assert(path.PointCount==0,"Ogiltiga och subpixelstora ritområden hoppas över");
+                    Drawing.Box(g,bounds,Color.Red,2);
+                }
+                using(var square=Drawing.Round(new RectangleF(2,2,20,10),0))Assert(square.PointCount>0,"Noll radie ritar raka hörn");
+                using(var rounded=Drawing.Round(new RectangleF(2,2,20,10),100))Assert(rounded.PointCount>0,"Radie begränsas till ritområdet");
+                g.Clear(Color.White);Drawing.Box(g,new RectangleF(10,10,40,20),Color.Red,6);
+                Assert(image.GetPixel(30,20).ToArgb()==Color.Red.ToArgb(),"Vanliga rundade rutor ritas fortfarande");
+            }
+            Theme.Set(false);
         }
         static void Assert(bool condition,string message){if(!condition)throw new Exception("Test misslyckades: "+message);}
         static T FindControl<T>(Control parent) where T:Control{if(parent is T)return (T)parent;foreach(Control child in parent.Controls){var found=FindControl<T>(child);if(found!=null)return found;}return null;}

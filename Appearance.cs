@@ -41,11 +41,17 @@ namespace DiskTrawler {
     }
     static class Drawing {
         public static GraphicsPath Round(RectangleF r,float radius) {
-            var path=new GraphicsPath();float d=Math.Min(radius*2,Math.Min(r.Width,r.Height));
-            if(d<=0)return path;
+            var path=new GraphicsPath();
+            // GDI+ rejects arcs whose positive diameter is too small to represent
+            // at the supplied coordinates (for example a one-byte folder on a TB disk).
+            if(!Finite(r.X)||!Finite(r.Y)||!Finite(r.Width)||!Finite(r.Height)||!Finite(r.Right)||!Finite(r.Bottom)||r.Width<1||r.Height<1||r.Right<=r.X||r.Bottom<=r.Y)return path;
+            if(!Finite(radius))radius=0;
+            float d=Math.Min(Math.Max(0,radius),Math.Min(r.Width,r.Height)/2)*2;
+            if(d<1){path.AddRectangle(r);return path;}
             path.AddArc(r.X,r.Y,d,d,180,90);path.AddArc(r.Right-d,r.Y,d,d,270,90);path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.X,r.Bottom-d,d,d,90,90);path.CloseFigure();return path;
         }
-        public static void Box(Graphics g,RectangleF r,Color fill,float radius) {if(r.Width<=0||r.Height<=0)return;using(var p=Round(r,radius))using(var b=new SolidBrush(fill))g.FillPath(b,p);}
+        static bool Finite(float value){return !float.IsNaN(value)&&!float.IsInfinity(value);}
+        public static void Box(Graphics g,RectangleF r,Color fill,float radius) {using(var p=Round(r,radius)){if(p.PointCount==0)return;using(var b=new SolidBrush(fill))g.FillPath(b,p);}}
         public static void Folder(Graphics g,Rectangle r,bool folder,Color color) {
             using(var pen=new Pen(color,1.4f)) {
                 if(folder){g.DrawLines(pen,new[]{new Point(r.X,r.Y+4),new Point(r.X+7,r.Y+4),new Point(r.X+10,r.Y+7),new Point(r.Right,r.Y+7),new Point(r.Right,r.Bottom),new Point(r.X,r.Bottom),new Point(r.X,r.Y+4)});}
@@ -64,7 +70,7 @@ namespace DiskTrawler {
     }
     public class SurfacePanel : Panel {
         public SurfacePanel(){DoubleBuffered=true;Padding=new Padding(10);}
-        protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(Theme.Bg);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;Drawing.Box(e.Graphics,new RectangleF(0,0,Width-1,Height-1),Theme.Panel,8);using(var p=Drawing.Round(new RectangleF(.5f,.5f,Width-1,Height-1),8))using(var pen=new Pen(Theme.Line))e.Graphics.DrawPath(pen,p);}
+        protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(Theme.Bg);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;Drawing.Box(e.Graphics,new RectangleF(0,0,Width-1,Height-1),Theme.Panel,8);using(var p=Drawing.Round(new RectangleF(.5f,.5f,Width-1,Height-1),8))using(var pen=new Pen(Theme.Line))if(p.PointCount>0)e.Graphics.DrawPath(pen,p);}
     }
     public class SoftButton : Button {
         public bool Primary, SelectedTheme;
@@ -77,7 +83,7 @@ namespace DiskTrawler {
             bool accent=Primary||SelectedTheme;Color fill=accent?Theme.Accent:hovering&&Enabled?Theme.Selection:Theme.Panel;
             Color text=!Enabled?Theme.Muted:accent?Theme.OnAccent:Theme.Text;
             if(!Enabled&&accent)fill=Theme.Track;
-            var r=new RectangleF(1,1,Width-3,Height-3);Drawing.Box(g,r,fill,6);using(var p=Drawing.Round(r,6))using(var pen=new Pen(Focused?Theme.Accent:accent?fill:Theme.Line,Focused?2:1))g.DrawPath(pen,p);
+            var r=new RectangleF(1,1,Width-3,Height-3);Drawing.Box(g,r,fill,6);using(var p=Drawing.Round(r,6))using(var pen=new Pen(Focused?Theme.Accent:accent?fill:Theme.Line,Focused?2:1))if(p.PointCount>0)g.DrawPath(pen,p);
             var bounds=new Rectangle(8,0,Width-16,Height);if(Glyph!=null){DrawGlyph(g,new Rectangle(12,(Height-18)/2,18,18),text);bounds.X+=23;bounds.Width-=23;}
             TextRenderer.DrawText(g,Text,Font,bounds,text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
             if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,new Rectangle(5,5,Width-11,Height-11),text,fill);

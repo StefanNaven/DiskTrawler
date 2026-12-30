@@ -1,4 +1,10 @@
-# DiskTrawler 0.1.0
+# DiskTrawler 0.1.1
+
+Rättar en krasch i mappträdets storleksstaplar när en liten mapp utgör en mycket liten andel av en stor disk. Ritningen hoppar nu över områden mindre än en pixel och hanterar tomma eller ogiltiga mått. Mappens storlek visas fortfarande i text.
+
+Regressionstest återskapar det tidigare felet med en enbytesmapp på en disk med 1 TB logisk filstorlek och kontrollerar båda teman, ogiltiga mått, radier och vanlig ritning.
+
+## DiskTrawler 0.1.0
 
 Första versionsmärkta förhandsversionen av Rossolutions diskverktyg, tidigare kallat TreeSizer.
 
