@@ -177,13 +177,13 @@ namespace DiskTrawler {
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             foreach(int height in new[]{68,52,68})layout.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,34));Controls.Add(layout);
-            var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,Margin=Padding.Empty};header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190));
+            var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};header.RowStyles.Add(new RowStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190));
             header.Controls.Add(new BrandHeading{Dock=DockStyle.Fill,AccessibleName="DiskTrawler – Discover what’s taking up space."},0,0);
             var mode=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.LeftToRight,Padding=new Padding(0,12,0,0),WrapContents=false};
             lightButton=new SoftButton{Text="Ljust",Glyph="sun",Width=89,Height=36,Margin=new Padding(0,0,5,0),AccessibleName="Ljust tema"};
             darkButton=new SoftButton{Text="Mörkt",Glyph="moon",Width=89,Height=36,Margin=Padding.Empty,AccessibleName="Mörkt tema"};
             lightButton.Click+=(s,e)=>SetTheme(false,true);darkButton.Click+=(s,e)=>SetTheme(true,true);mode.Controls.Add(lightButton);mode.Controls.Add(darkButton);header.Controls.Add(mode,1,0);layout.Controls.Add(header,0,0);
-            var tools=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=6,Margin=Padding.Empty,Padding=new Padding(0,2,0,5)};
+            var tools=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=6,RowCount=1,Margin=Padding.Empty,Padding=new Padding(0,2,0,5)};tools.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             tools.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,210));tools.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));foreach(int width in new[]{142,120,105,145})tools.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,width));
             volumes.DropDownStyle=ComboBoxStyle.DropDownList;volumes.Dock=DockStyle.Fill;volumes.FlatStyle=FlatStyle.Flat;volumes.AccessibleName="Volym att skanna";volumes.Font=Font;volumes.DrawMode=DrawMode.OwnerDrawFixed;volumes.ItemHeight=26;volumes.DrawItem+=DrawVolume;
             var volumeHost=new SurfacePanel{Dock=DockStyle.Fill,Padding=new Padding(7,5,5,3),Margin=new Padding(0,0,8,0)};volumeHost.Controls.Add(volumes);tools.Controls.Add(volumeHost,0,0);
@@ -192,12 +192,12 @@ namespace DiskTrawler {
             scan=Button("Skanna",async(s,e)=>await StartScan());((SoftButton)scan).Primary=true;((SoftButton)scan).Glyph="play";tools.Controls.Add(scan,3,0);
             cancel=Button("Avbryt",(s,e)=>{if(cancellation!=null)cancellation.Cancel();});cancel.Enabled=false;tools.Controls.Add(cancel,4,0);
             export=Button("Exportera",(s,e)=>Export());((SoftButton)export).Glyph="export";export.AccessibleDescription="Exportera hela skanningen som CSV";export.Enabled=false;tools.Controls.Add(export,5,0);layout.Controls.Add(tools,0,1);
-            var overview=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,Margin=Padding.Empty,Padding=new Padding(2,1,2,9)};overview.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,58));overview.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
-            var disk=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=new Padding(0,0,20,0)};disk.RowStyles.Add(new RowStyle(SizeType.Percent,100));disk.RowStyles.Add(new RowStyle(SizeType.Absolute,9));
+            var overview=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty,Padding=new Padding(2,1,2,9)};overview.RowStyles.Add(new RowStyle(SizeType.Percent,100));overview.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,58));overview.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
+            var disk=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=new Padding(0,0,20,0)};disk.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));disk.RowStyles.Add(new RowStyle(SizeType.Percent,100));disk.RowStyles.Add(new RowStyle(SizeType.Absolute,9));
             driveInfo.Dock=DockStyle.Fill;driveInfo.Tag="muted";driveInfo.TextAlign=ContentAlignment.MiddleLeft;driveInfo.AutoEllipsis=true;driveInfo.Margin=Padding.Empty;disk.Controls.Add(driveInfo,0,0);capacity.Dock=DockStyle.Fill;capacity.Margin=Padding.Empty;disk.Controls.Add(capacity,0,1);overview.Controls.Add(disk,0,0);
             summary.Dock=DockStyle.Fill;summary.TextAlign=ContentAlignment.MiddleRight;summary.Font=new Font("Segoe UI",10.5f);summary.Text="Välj en volym eller mapp\nStarta en skanning för att se fördelningen";overview.Controls.Add(summary,1,0);layout.Controls.Add(overview,0,2);
             var split=new SplitContainer{Dock=DockStyle.Fill,Size=new Size(1300,600),SplitterWidth=10,Margin=Padding.Empty};split.Panel1MinSize=260;split.Panel2MinSize=570;split.SplitterDistance=350;
-            var left=new SurfacePanel{Dock=DockStyle.Fill,Padding=new Padding(9),Margin=Padding.Empty};var leftLayout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=Padding.Empty};leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute,38));leftLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            var left=new SurfacePanel{Dock=DockStyle.Fill,Padding=new Padding(9),Margin=Padding.Empty};var leftLayout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=Padding.Empty};leftLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute,38));leftLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             var treeHeader=new Panel{Dock=DockStyle.Fill};treeHeader.Controls.Add(new Label{Text="Mappar",Font=new Font(Font,FontStyle.Bold),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft});treeHeader.Controls.Add(new Label{Text="Störst först",Tag="muted",Dock=DockStyle.Right,Width=110,TextAlign=ContentAlignment.MiddleRight});leftLayout.Controls.Add(treeHeader,0,0);
             tree.Dock=DockStyle.Fill;tree.AccessibleName="Mappar, sorterade efter storlek";
             tree.BeforeExpand+=(s,e)=>Populate(e.Node);tree.AfterSelect+=(s,e)=>{if(!navigating&&e.Node.Tag is Entry)SelectEntry((Entry)e.Node.Tag);};
@@ -205,7 +205,7 @@ namespace DiskTrawler {
             var treeHost=new Panel{Dock=DockStyle.Fill};treeHost.Controls.Add(tree);emptyHint.Text="Här visas mapparna efter storlek\nnär du startar en skanning.";emptyHint.Dock=DockStyle.Fill;emptyHint.TextAlign=ContentAlignment.MiddleCenter;emptyHint.Tag="muted";treeHost.Controls.Add(emptyHint);emptyHint.BringToFront();leftLayout.Controls.Add(treeHost,0,1);left.Controls.Add(leftLayout);split.Panel1.Controls.Add(left);
             var rightSurface=new SurfacePanel{Dock=DockStyle.Fill,Padding=new Padding(10),Margin=Padding.Empty};
             var right=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=5,ColumnCount=1,Margin=Padding.Empty};right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));right.RowStyles.Add(new RowStyle(SizeType.Absolute,43));right.RowStyles.Add(new RowStyle(SizeType.Absolute,42));right.RowStyles.Add(new RowStyle(SizeType.Percent,55));right.RowStyles.Add(new RowStyle(SizeType.Percent,45));right.RowStyles.Add(new RowStyle(SizeType.Absolute,34));
-            var nav=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=4,Margin=Padding.Empty};nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,67));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,155));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,218));
+            var nav=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=4,RowCount=1,Margin=Padding.Empty};nav.RowStyles.Add(new RowStyle(SizeType.Percent,100));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,86));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,155));nav.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,218));
             up=Button("↑ Upp",(s,e)=>{if(selected!=null&&selected.Parent!=null)SelectEntry(selected.Parent);});up.Enabled=false;nav.Controls.Add(up,0,0);
             location.Dock=DockStyle.Fill;location.TextAlign=ContentAlignment.MiddleLeft;location.AutoEllipsis=true;location.Padding=new Padding(5,0,5,0);location.Text="Ingen skanning ännu";nav.Controls.Add(location,1,0);
             open=Button("Visa i Utforskaren",(s,e)=>OpenSelected());open.Enabled=false;nav.Controls.Add(open,2,0);
@@ -214,6 +214,7 @@ namespace DiskTrawler {
             chart.Dock=DockStyle.Fill;chart.AccessibleName="Utrymmesfördelning för aktuell mapp";chart.Margin=Padding.Empty;chart.Chosen+=e=>{if(e.Folder&&tabs.SelectedIndex<2)SelectEntry(e);else if(!e.Folder&&tabs.SelectedIndex!=2)Highlight(e);};right.Controls.Add(chart,0,2);
             list.Dock=DockStyle.Fill;list.AccessibleName="Skannade filer och mappar";list.View=View.Details;list.FullRowSelect=true;list.GridLines=false;list.BorderStyle=BorderStyle.None;list.HideSelection=false;list.Margin=new Padding(0,5,0,0);
             list.Columns.Add("Namn",260);list.Columns.Add("Storlek ↓",120,HorizontalAlignment.Right);list.Columns.Add("Andel",90,HorizontalAlignment.Right);list.Columns.Add("Filer",100,HorizontalAlignment.Right);list.Columns.Add("Ändrad",150);list.Columns.Add("Sökväg",450);
+            list.ClientSizeChanged+=(s,e)=>{int used=0;for(int i=0;i<list.Columns.Count-1;i++)used+=list.Columns[i].Width;list.Columns[list.Columns.Count-1].Width=Math.Max(240,list.ClientSize.Width-used);};
             list.DoubleClick+=(s,e)=>{if(list.SelectedItems.Count>0){var item=list.SelectedItems[0].Tag as Entry;if(item!=null){if(item.Folder)SelectEntry(item);else Reveal(item.Path);}}};
             list.ColumnClick+=(s,e)=>SortList(e.Column);right.Controls.Add(list,0,3);
             var scanStatus=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty};status.Dock=DockStyle.Fill;status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;status.Tag="muted";status.Font=new Font("Segoe UI",9);status.Text="Redo · storlekar uppdateras löpande · största mapparna överst";scanStatus.Controls.Add(status);
@@ -363,11 +364,29 @@ namespace DiskTrawler {
                         if(renderUi){Application.DoEvents();using(var image=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));image.Save(System.IO.Path.Combine(imageDir,dark?"gui-dark.png":"gui-light.png"));}}
                     }
                     form.Size=form.MinimumSize;form.PerformLayout();
+                    TestLayoutBounds(form);
                     Assert(form.Controls[0].Width<=form.ClientSize.Width,"Layout ryms vid minsta fönsterstorlek");
                     Assert(AllControls(form).OfType<ViewSelector>().Single().Controls.Cast<Control>().All(c=>c.Right<=c.Parent.ClientSize.Width),"Vyknappar ryms vid minsta fönsterstorlek");
+                    float previousScale=1;
+                    foreach(float scale in new[]{1f,1.25f,1.5f,2f}){
+                        if(scale!=previousScale)form.Scale(new SizeF(scale/previousScale,scale/previousScale));
+                        previousScale=scale;
+                        foreach(var size in new[]{new Size(1040,700),new Size(1380,900),new Size(2000,1050)}){
+                            form.Size=new Size((int)(size.Width*scale),(int)(size.Height*scale));form.PerformLayout();
+                            TestLayoutBounds(form);
+                        }
+                        if(renderUi&&scale<=1.5f){Application.DoEvents();using(var image=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));image.Save(System.IO.Path.Combine(imageDir,"layout-"+(int)(scale*100)+".png"));}}
+                    }
                     if(renderUi)form.Close();
                 }
             }finally{Directory.Delete(dir,true);}
+        }
+        static void TestLayoutBounds(MainWindow form){
+            form.PerformLayout();foreach(Control control in AllControls(form))control.PerformLayout();
+            foreach(var panel in AllControls(form).OfType<TableLayoutPanel>())foreach(Control child in panel.Controls){
+                Assert(child.Bottom<=panel.ClientSize.Height-panel.Padding.Bottom&&child.Right<=panel.ClientSize.Width-panel.Padding.Right,
+                    "Kontrollen ryms i sin layoutrad: "+child.GetType().Name+" "+child.Text+" "+child.Bounds+" i "+panel.ClientSize);
+            }
         }
         static void TestDrawingGeometry(){
             using(var image=new Bitmap(400,120))using(var g=Graphics.FromImage(image)){
