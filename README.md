@@ -64,6 +64,8 @@ GitHub bygger och testar appen, stämplar EXE och läsanvisning med versionsnumr
 
 Alternativt kan en tagg som `v0.1.1` pushas. Taggar med huvudversion 0 publiceras som förhandsversioner; huvudversion 1 och högre publiceras som vanliga releaser. Versioner använder formatet `major.minor.patch`. Värdena måste vara mellan 0 och 65534 för Windows versionsmetadata.
 
+En publicering kan också startas via en commit på `main` vars första meddelanderad är exakt `release: v0.1.3` (byt till numret i `VERSION`). Det gör det möjligt att starta publicering via GitHub-anslutningar som kan skriva kod men saknar manuell Actions-start. Meddelandet måste matcha `VERSION`; huvudversion 0 blir en förhandsversion. Övriga commitmeddelanden startar endast byggning och tester.
+
 Vanliga pushar till `main`, pull requests och manuella körningar utan **publish** bygger och testar utan att skapa en release. För lokala byggen används `VERSION`, eller exempelvis `./package.ps1 -Version 0.1.1`. Versionsfilen kan uppdateras när en ny utvecklingsversion börjar.
 
 Rossolutions nedladdningssida hittar automatiskt den högsta publicerade versionen med ZIP, EXE och kontrollsummor, inklusive förhandsversioner. Den använder GitHubs publika API och behöver varken ny webbpublicering eller någon token. Vid tillfälliga API-fel finns en tydligt markerad reservlänk till den tidigare verifierade versionen och en länk till alla releaser.
