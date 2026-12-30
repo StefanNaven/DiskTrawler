@@ -125,7 +125,12 @@ namespace DiskTrawler {
     }
     public class FolderTree : TreeView {
         public FolderTree(){DrawMode=TreeViewDrawMode.OwnerDrawAll;ShowLines=false;ShowPlusMinus=false;ShowRootLines=false;Indent=20;ItemHeight=50;BorderStyle=BorderStyle.None;FullRowSelect=true;HideSelection=false;SetStyle(ControlStyles.OptimizedDoubleBuffer,true);}
-        protected override void OnDrawNode(DrawTreeNodeEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;var item=e.Node.Tag as Entry;if(item==null)return;var full=new Rectangle(0,e.Bounds.Y,ClientSize.Width,ItemHeight);bool active=e.Node==SelectedNode;using(var b=new SolidBrush(Theme.Panel))g.FillRectangle(b,full);if(active)Drawing.Box(g,new RectangleF(1,e.Bounds.Y+2,ClientSize.Width-3,ItemHeight-4),Theme.Selection,6);
+        protected override void OnDrawNode(DrawTreeNodeEventArgs e){
+            if(e.Bounds.IsEmpty||e.Bounds.Height<=0||e.Bounds.Bottom<=0||e.Bounds.Y>=ClientSize.Height)return;
+            var g=e.Graphics;var item=e.Node.Tag as Entry;if(item==null)return;
+            var saved=g.Save();try{
+            var full=new Rectangle(0,e.Bounds.Y,ClientSize.Width,ItemHeight);g.SetClip(full,CombineMode.Intersect);g.SmoothingMode=SmoothingMode.AntiAlias;
+            bool active=e.Node==SelectedNode;using(var b=new SolidBrush(Theme.Panel))g.FillRectangle(b,full);if(active)Drawing.Box(g,new RectangleF(1,e.Bounds.Y+2,ClientSize.Width-3,ItemHeight-4),Theme.Selection,6);
             int x=e.Node.Level*Indent+9,y=e.Bounds.Y;
             if(e.Node.Nodes.Count>0)using(var pen=new Pen(Theme.Muted,1.5f)){if(e.Node.IsExpanded)g.DrawLines(pen,new[]{new Point(x,y+20),new Point(x+4,y+24),new Point(x+8,y+20)});else g.DrawLines(pen,new[]{new Point(x+2,y+17),new Point(x+6,y+21),new Point(x+2,y+25)});}
             Drawing.Folder(g,new Rectangle(x+19,y+10,20,17),true,Theme.Accent);
@@ -135,6 +140,7 @@ namespace DiskTrawler {
             var root=item;while(root.Parent!=null)root=root.Parent;float fraction=root.Size==0?0:Math.Min(1,(float)item.Size/root.Size);int w=Math.Max(0,Math.Min(145,Width-nameX-110));
             Drawing.Box(g,new RectangleF(nameX,y+34,w,5),Theme.Track,2);Drawing.Box(g,new RectangleF(nameX,y+34,w*fraction,5),Theme.Accent,2);
             if(active&&Focused)ControlPaint.DrawFocusRectangle(g,new Rectangle(3,y+3,Width-7,ItemHeight-7),Theme.Muted,Theme.Selection);
+            }finally{g.Restore(saved);}
         }
         protected override void OnMouseDown(MouseEventArgs e){var node=GetNodeAt(e.Location);if(node!=null&&e.X>=node.Level*Indent+6&&e.X<=node.Level*Indent+23&&node.Nodes.Count>0){node.Toggle();return;}base.OnMouseDown(e);}
     }

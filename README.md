@@ -8,7 +8,7 @@ Ett svenskt Windows-program för att se vilka mappar och filer som tar utrymme. 
 
 ## Starta
 
-Version **0.1.2** är en förhandsversion för Windows x64. Den rättar kapade knappar och fält i verktygsraden och mappnavigeringen. Kraschfixen för mycket små mappar på stora diskar ingår också. Packa upp den nedladdade ZIP-filen och öppna `DiskTrawler.exe`. Ingen installation behövs. Programfilen är inte digitalt signerad.
+Version **0.1.3** är en förhandsversion för Windows x64. Den rättar övermålade mapprader vid navigering och bevarar trädets rullposition under liveuppdatering. En båtikon visas i titelraden, aktivitetsfältet och programfilen. Tidigare krasch- och layoutfixar ingår. Packa upp den nedladdade ZIP-filen och öppna `DiskTrawler.exe`. Ingen installation behövs. Programfilen är inte digitalt signerad.
 
 Öppna `dist\DiskTrawler.exe`. Välj en volym i listan eller välj en mapp, och tryck **Skanna**. Du kan också skriva en lokal sökväg eller UNC-sökväg direkt i fältet.
 
@@ -53,6 +53,8 @@ Kör i PowerShell från projektmappen:
 Om programfilen redan används kan en separat version byggas med `./build.ps1 -OutputName DiskTrawler-new.exe`.
 
 Skapa en kontrollerad nedladdningsversion med `./package.ps1`. Skriptet bygger appen, kör testerna och skapar ZIP och SHA-256-kontrollsummor under `release/`. Bara DiskTrawler och dess läsanvisningar ingår i ZIP-filen.
+
+`assets/DiskTrawler.ico` innehåller båtikonen i storlekarna 16–256 pixlar. Den byggs in i EXE-filen och behöver inte distribueras separat. Ikonen kan återskapas från appens befintliga båtritning med `./tools/build-icon.ps1`.
 
 ## Publicera nya versioner
 

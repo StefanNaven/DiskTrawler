@@ -170,6 +170,9 @@ namespace DiskTrawler {
         volatile string livePath=""; long liveFiles; bool busy; bool navigating;
         System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
         public MainWindow(string settingsFile = null) {
+            using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("DiskTrawler.AppIcon")){
+                if(stream!=null)using(var icon=new Icon(stream))Icon=(Icon)icon.Clone();
+            }
             settingsPath=settingsFile??ThemeSettings.DefaultPath;Theme.Set(ThemeSettings.Load(settingsPath));
             Text="DiskTrawler · Diskanalys"; Size=new Size(1380,900); MinimumSize=new Size(1040,700); StartPosition=FormStartPosition.CenterScreen;
             AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;BackColor=Theme.Bg;ForeColor=Theme.Text;Font=new Font("Segoe UI",10.5f);DoubleBuffered=true;
@@ -260,10 +263,11 @@ namespace DiskTrawler {
             else if(node.Nodes.Count==0&&entry.Children.Any(x=>x.Folder))node.Nodes.Add("…");
         }
         internal void UpdateLiveView(ScanResult live){lock(live.SyncRoot){
-            bool fresh=result!=live;result=live;emptyHint.Visible=false;chart.SyncRoot=live.SyncRoot;navigating=true;tree.BeginUpdate();
+            bool fresh=result!=live;var top=fresh?null:tree.TopNode;result=live;emptyHint.Visible=false;chart.SyncRoot=live.SyncRoot;bool wasNavigating=navigating;navigating=true;tree.BeginUpdate();
             try{if(fresh){selected=live.Root;tree.Nodes.Clear();tree.Nodes.Add(MakeNode(live.Root));Populate(tree.Nodes[0]);tree.Nodes[0].Expand();tree.SelectedNode=tree.Nodes[0];}
                 var selection=tree.SelectedNode;UpdateNode(tree.Nodes[0]);tree.Sort();if(selection!=null)tree.SelectedNode=selection;
-            }finally{tree.EndUpdate();navigating=false;}
+            }finally{tree.EndUpdate();navigating=wasNavigating;tree.Invalidate();}
+            if(top!=null&&top.TreeView==tree)tree.TopNode=top;
             UpdateSummary();RefreshView();
         }}
         class SizeComparer : System.Collections.IComparer {
@@ -273,7 +277,7 @@ namespace DiskTrawler {
             lock(result.SyncRoot){UpdateSummary();SyncTree(entry);RefreshView();}}
         void UpdateSummary(){if(selected==null)return;location.Text=selected.Path;up.Enabled=selected.Parent!=null;open.Enabled=true;
             summary.Text=(busy?"Hittills hittat ":result!=null&&result.Cancelled?"Delresultat ":"Logisk storlek ")+Theme.Bytes(selected.Size)+"\n"+selected.Files.ToString("N0")+" filer · "+selected.Folders.ToString("N0")+" mappar";}
-        void SyncTree(Entry entry){if(tree.Nodes.Count==0)return;var ancestors=new Stack<Entry>();for(var p=entry;p!=null;p=p.Parent)ancestors.Push(p);TreeNode current=tree.Nodes[0];ancestors.Pop();while(ancestors.Count>0){Populate(current);var next=ancestors.Pop();var found=current.Nodes.Cast<TreeNode>().FirstOrDefault(n=>n.Tag==next);if(found==null)return;current.Expand();current=found;}navigating=true;tree.SelectedNode=current;current.EnsureVisible();navigating=false;}
+        void SyncTree(Entry entry){if(tree.Nodes.Count==0)return;bool wasNavigating=navigating;navigating=true;try{var ancestors=new Stack<Entry>();for(var p=entry;p!=null;p=p.Parent)ancestors.Push(p);TreeNode current=tree.Nodes[0];ancestors.Pop();while(ancestors.Count>0){Populate(current);var next=ancestors.Pop();var found=current.Nodes.Cast<TreeNode>().FirstOrDefault(n=>n.Tag==next);if(found==null)return;current.Expand();current=found;}tree.SelectedNode=current;current.EnsureVisible();}finally{navigating=wasNavigating;tree.Invalidate();}}
         IEnumerable<Entry> AllFiles(Entry root){var stack=new Stack<Entry>();stack.Push(root);while(stack.Count>0){var e=stack.Pop();if(e.Folder){foreach(var c in e.Children)stack.Push(c);}else yield return e;}}
         List<Entry> ViewEntries(){
             if(selected==null)return new List<Entry>();IEnumerable<Entry> entries;
@@ -310,6 +314,7 @@ namespace DiskTrawler {
         static void SelfTest(bool renderUi){
             TestDrawingGeometry();
             string dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DiskTrawler-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
+            TestTreeNavigation(System.IO.Path.Combine(dir,"navigation-theme.txt"),renderUi);
             try{Directory.CreateDirectory(System.IO.Path.Combine(dir,"child"));Directory.CreateDirectory(System.IO.Path.Combine(dir,"empty"));File.WriteAllBytes(System.IO.Path.Combine(dir,"a.bin"),new byte[120]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","b.bin"),new byte[300]);File.WriteAllBytes(System.IO.Path.Combine(dir,"child","c.txt"),new byte[80]);
                 var r=Scanner.Run(dir,CancellationToken.None,(n,p)=>{});Assert(r.Root.Size==500,"Storlek");Assert(r.Root.Files==3,"Filer");Assert(r.Root.Folders==2,"Mappar");Assert(r.Types[".bin"][0]==420,"Filtyper");Assert(r.Largest[0].Size==300,"Största fil");Assert(r.Root.Children[0].Size==380,"Sortering");Assert(r.Root.Children[0].Parent==r.Root,"Förälder");
                 string csv=System.IO.Path.Combine(dir,"report.csv");MainWindow.WriteCsv(r,csv);Assert(File.ReadAllLines(csv).Length==7,"CSV-rader");File.Delete(csv);
@@ -381,6 +386,37 @@ namespace DiskTrawler {
                 }
             }finally{Directory.Delete(dir,true);}
         }
+        static void TestTreeNavigation(string settings,bool renderUi){
+            var sample=new ScanResult{Root=new Entry{Name="Disk",Path="C:\\",Folder=true}};
+            for(int i=0;i<80;i++){
+                var branch=new Entry{Name="Branch "+i,Path="C:\\Branch"+i,Parent=sample.Root,Folder=true,Size=1000+i};
+                for(int j=0;j<8;j++)branch.Children.Add(new Entry{Name="Child "+j,Path=branch.Path+"\\Child"+j,Folder=true,Parent=branch,Size=10+j});
+                sample.Root.Children.Add(branch);sample.Root.Size+=branch.Size;
+            }
+            using(var form=new MainWindow(settings)){
+                Assert(form.Icon!=null&&form.ShowIcon,"Båtikon för titelrad och aktivitetsfält");
+                foreach(int size in new[]{16,32,48,128})using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("DiskTrawler.AppIcon"))using(var icon=new Icon(stream,new Size(size,size)))Assert(icon.Width==size&&icon.Height==size,"Ikonstorlek "+size);
+                form.UpdateLiveView(sample);var tree=FindControl<TreeView>(form);
+                var handle=tree.Handle;
+                if(renderUi){form.Show();Application.DoEvents();}
+                foreach(bool dark in new[]{false,true}){
+                    form.SetTheme(dark,false);
+                    for(int i=0;i<100;i++){
+                        var branch=sample.Root.Children[(i*37)%80];var target=i%3==0?branch:branch.Children[i%8];
+                        form.SelectEntry(target);
+                        Assert(tree.SelectedNode.Tag==target,"Navigering väljer rätt nod");
+                        if(i%4==0)tree.Nodes[0].Nodes[(i*13)%80].Collapse();
+                        var selectedNode=tree.SelectedNode;var top=tree.TopNode;
+                        branch.Size+=100;sample.Root.Size+=100;
+                        form.UpdateLiveView(sample);
+                        Assert(tree.SelectedNode==selectedNode,"Vald nod behålls efter liveuppdatering och omordning");
+                        if(top!=null){var actualTop=tree.TopNode;tree.TopNode=top;Assert(actualTop==tree.TopNode,"Rullposition behålls inom trädets rullgränser");}
+                        if(renderUi&&i%10==0)Application.DoEvents();
+                    }
+                }
+                if(renderUi){form.SelectEntry(sample.Root);tree.TopNode=tree.Nodes[0];tree.Refresh();using(var image=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));image.Save(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location),"navigation-stress.png"));}form.Close();}
+            }
+        }
         static void TestLayoutBounds(MainWindow form){
             form.PerformLayout();foreach(Control control in AllControls(form))control.PerformLayout();
             foreach(var panel in AllControls(form).OfType<TableLayoutPanel>())foreach(Control child in panel.Controls){
@@ -403,6 +439,9 @@ namespace DiskTrawler {
                             tiny.Size=size;
                             draw.Invoke(tree,new object[]{new DrawTreeNodeEventArgs(g,node,new Rectangle(0,0,320,50),TreeNodeStates.Default)});
                         }
+                        g.Clear(Color.Magenta);
+                        draw.Invoke(tree,new object[]{new DrawTreeNodeEventArgs(g,node,Rectangle.Empty,TreeNodeStates.Default)});
+                        Assert(image.GetPixel(10,10).ToArgb()==Color.Magenta.ToArgb(),"Osynliga trädnoder målar inte över synliga rader");
                     }
                 }
                 foreach(var bounds in new[]{new RectangleF(78,34,1e-8f,5),new RectangleF(0,0,0,5),new RectangleF(0,0,-1,5),new RectangleF(0,0,float.NaN,5),new RectangleF(float.PositiveInfinity,0,20,5)}){
@@ -423,4 +462,3 @@ namespace DiskTrawler {
         static double Contrast(Color a,Color b){double x=Luminance(a),y=Luminance(b);return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);}
     }
 }
-

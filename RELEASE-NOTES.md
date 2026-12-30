@@ -1,4 +1,12 @@
-# DiskTrawler 0.1.2
+# DiskTrawler 0.1.3
+
+Rättar mapprader som målas över vid navigering och rullning. Osynliga noder ritas inte och varje nods ritning begränsas till sin egen rad. Liveuppdateringar bevarar rullpositionen inom trädets rullgränser och navigering skyddas mot återinträde.
+
+Båtikonen från gränssnittet finns nu också inbyggd i programfilen, fönstrets titelrad och aktivitetsfältet, med storlekar från 16 till 256 pixlar.
+
+Regressionstester täcker osynliga noder, 200 navigeringar med liveuppdatering/omordning/hopfällning i båda teman och inläsning av ikonresurser.
+
+## DiskTrawler 0.1.2
 
 Rättar kapade knappar, sökvägsfält och mappnavigering. Layoutraderna får nu uttryckliga radhöjder så att kontrollerna ryms. Sökvägskolumnen fyller tabellens lediga bredd.
 

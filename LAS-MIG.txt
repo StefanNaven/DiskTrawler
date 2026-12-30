@@ -1,4 +1,4 @@
-DiskTrawler 0.1.2 – Rossolution
+DiskTrawler 0.1.3 – Rossolution
 För Windows x64.
 https://www.rossolution.se/downloads/disktrawler/
 
