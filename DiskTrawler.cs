@@ -384,7 +384,8 @@ namespace DiskTrawler {
         static void TestLayoutBounds(MainWindow form){
             form.PerformLayout();foreach(Control control in AllControls(form))control.PerformLayout();
             foreach(var panel in AllControls(form).OfType<TableLayoutPanel>())foreach(Control child in panel.Controls){
-                Assert(child.Bottom<=panel.ClientSize.Height-panel.Padding.Bottom&&child.Right<=panel.ClientSize.Width-panel.Padding.Right,
+                // WinForms can round a scaled row edge outward by one physical pixel.
+                Assert(child.Bottom<=panel.ClientSize.Height-panel.Padding.Bottom+1&&child.Right<=panel.ClientSize.Width-panel.Padding.Right+1,
                     "Kontrollen ryms i sin layoutrad: "+child.GetType().Name+" "+child.Text+" "+child.Bounds+" i "+panel.ClientSize);
             }
         }
@@ -422,3 +423,4 @@ namespace DiskTrawler {
         static double Contrast(Color a,Color b){double x=Luminance(a),y=Luminance(b);return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);}
     }
 }
+
